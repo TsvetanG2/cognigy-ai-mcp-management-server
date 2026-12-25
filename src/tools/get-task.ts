@@ -7,6 +7,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { CognigyClient } from "../cognigy-client.js";
 import type { Config } from "../config.js";
+import { redactUrlSecrets } from "./helpers.js";
 
 const inputSchema = z.object({
   taskId: z
@@ -42,7 +43,7 @@ export function registerGetTask(
         status: task.status,
         currentStep: task.currentStep,
         totalStep: task.totalStep,
-        failReason: task.failReason || undefined,
+        failReason: task.failReason ? redactUrlSecrets(task.failReason) : undefined,
         lastRunAt: task.lastRunAt,
         lastFinishedAt: task.lastFinishedAt,
         createdAt: task.createdAt,

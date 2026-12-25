@@ -26,6 +26,12 @@ and this project adheres to
   `metadata` was replaced by `tags`.
 - `create_llm` and `update_llm` accept the regular connection ID and resolve the
   reference ID the API requires; before, creating an LLM always failed with it.
+- Credentials in URLs are masked in task errors and logs. A failed knowledge
+  connector run could return the access token of its connection.
+- `update_extension_package` requires `projectId`; without it every update
+  failed. It also points out that the updated extension gets a new ID.
+- `get_extension` lists the extension's knowledge connectors and their fields,
+  which `create_knowledge_connector` needs.
 - `update_connection` no longer offers `name`: the API rejects renaming
   connections.
 - `update_handover_provider` can rename a provider without repeating its

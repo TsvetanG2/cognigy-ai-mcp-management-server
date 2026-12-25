@@ -7,6 +7,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { CognigyClient } from "../cognigy-client.js";
 import type { Config } from "../config.js";
+import { redactUrlSecrets } from "./helpers.js";
 
 const logLevels = ["debug", "info", "warn", "error"] as const;
 
@@ -79,7 +80,7 @@ export function registerGetLatestLogEntries(
         content: [
           {
             type: "text" as const,
-            text: JSON.stringify(
+            text: redactUrlSecrets(JSON.stringify(
               {
                 projectId,
                 total: result.total,
@@ -88,7 +89,7 @@ export function registerGetLatestLogEntries(
               },
               null,
               2
-            ),
+            )),
           },
         ],
       };

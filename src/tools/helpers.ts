@@ -13,6 +13,17 @@ export function jsonResult(data: unknown, isError = false) {
   };
 }
 
+/**
+ * Masks credentials in URL query strings. Error messages and logs from
+ * third-party calls can contain the full request URL.
+ */
+export function redactUrlSecrets(text: string): string {
+  return text.replace(
+    /([?&][\w.-]*(?:token|key|secret|password|signature)=)[^&\s"'\\]+/gi,
+    "$1[REDACTED]"
+  );
+}
+
 /** Returns only the entries that were actually provided. */
 export function definedOnly<T extends Record<string, unknown>>(values: T): Partial<T> {
   return Object.fromEntries(

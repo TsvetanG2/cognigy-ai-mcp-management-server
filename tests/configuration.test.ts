@@ -9,6 +9,9 @@ import { registerCreateLlm } from "../src/tools/create-llm.js";
 import { registerUpdateConnection } from "../src/tools/update-connection.js";
 import { registerUpdateHandoverProvider } from "../src/tools/update-handover-provider.js";
 import { registerUploadExtension } from "../src/tools/upload-extension.js";
+import { registerUpdateExtensionPackage } from "../src/tools/update-extension-package.js";
+import { registerRunKnowledgeConnector } from "../src/tools/run-knowledge-connector.js";
+import { registerGetTask } from "../src/tools/get-task.js";
 import type { CognigyClient } from "../src/cognigy-client.js";
 import type { Config } from "../src/config.js";
 
@@ -68,5 +71,42 @@ describe("upload_extension", () => {
 
     expect(isError).toBe(true);
     expect(text).toContain("bad package");
+  });
+});
+
+describe("update_extension_package", () => {
+  it("should send the required project ID", async () => {
+    const client = {
+      readExtension: vi.fn().mockResolvedValue({}),
+      updateExtensionPackage: vi.fn().mockResolvedValue({ _id: "task" }),
+      readTask: vi.fn().mockResolvedValue({ status: "done" }),
+    };
+    await call(registerUpdateExtensionPackage, client, { projectId: "p", extensionId: "e", url: "u" });
+
+    expect(client.updateExtensionPackage).toHaveBeenCalledWith({ projectId: "p", extension: "e", url: "u" });
+  });
+});
+
+describe("credentials in error messages", () => {
+  const failReason = "HTTP 401: https://api.example.com/v3?token=secret-value&url=x&api_key=secret-value";
+  const readTask = vi.fn().mockResolvedValue({ status: "error", failReason });
+
+  it("should be masked by run_knowledge_connector", async () => {
+    const client = {
+      readKnowledgeConnector: vi.fn().mockResolvedValue({}),
+      runKnowledgeConnector: vi.fn().mockResolvedValue({ _id: "task" }),
+      readTask,
+    };
+    const { text } = await call(registerRunKnowledgeConnector, client, { knowledgeStoreId: "s", connectorId: "c" });
+
+    expect(text).toContain("HTTP 401");
+    expect(text).not.toContain("secret-value");
+  });
+
+  it("should be masked by get_task", async () => {
+    const { text } = await call(registerGetTask, { readTask }, { taskId: "t" });
+
+    expect(text).toContain("token=[REDACTED]&url=x");
+    expect(text).not.toContain("secret-value");
   });
 });

@@ -7,6 +7,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { CognigyClient } from "../cognigy-client.js";
 import type { Config } from "../config.js";
+import { redactUrlSecrets } from "./helpers.js";
 
 const inputSchema = z.object({
   projectId: z
@@ -56,7 +57,7 @@ export function registerListTasks(
         content: [
           {
             type: "text" as const,
-            text: JSON.stringify(
+            text: redactUrlSecrets(JSON.stringify(
               {
                 projectId,
                 total: result.total,
@@ -66,7 +67,7 @@ export function registerListTasks(
               },
               null,
               2
-            ),
+            )),
           },
         ],
       };
