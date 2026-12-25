@@ -12,6 +12,7 @@ import { registerUploadExtension } from "../src/tools/upload-extension.js";
 import { registerUpdateExtensionPackage } from "../src/tools/update-extension-package.js";
 import { registerRunKnowledgeConnector } from "../src/tools/run-knowledge-connector.js";
 import { registerGetTask } from "../src/tools/get-task.js";
+import { registerTestLlmConnection } from "../src/tools/test-llm-connection.js";
 import type { CognigyClient } from "../src/cognigy-client.js";
 import type { Config } from "../src/config.js";
 
@@ -108,5 +109,26 @@ describe("credentials in error messages", () => {
 
     expect(text).toContain("token=[REDACTED]&url=x");
     expect(text).not.toContain("secret-value");
+  });
+});
+
+describe("test_llm_connection", () => {
+  const run = async (result: Record<string, unknown>) => {
+    const client = {
+      readLargeLanguageModel: vi.fn().mockResolvedValue({ _id: "l" }),
+      testLargeLanguageModel: vi.fn().mockResolvedValue(result),
+    };
+    const { text } = await call(registerTestLlmConnection, client, { largeLanguageModelId: "l" });
+    return JSON.parse(text);
+  };
+
+  it("should report rejected credentials as a failure", async () => {
+    const result = await run({ isCredentialsValid: false, msg: "Incorrect API key provided" });
+
+    expect(result).toMatchObject({ success: false, error: "Incorrect API key provided" });
+  });
+
+  it("should report valid credentials as a success", async () => {
+    expect(await run({ isCredentialsValid: true, msg: "ok" })).toMatchObject({ success: true });
   });
 });

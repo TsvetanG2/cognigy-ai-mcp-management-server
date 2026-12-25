@@ -28,6 +28,10 @@ and this project adheres to
   reference ID the API requires; before, creating an LLM always failed with it.
 - Credentials in URLs are masked in task errors and logs. A failed knowledge
   connector run could return the access token of its connection.
+- `test_llm_connection` reported success even when the provider rejected the
+  credentials. It now returns `success: false` with the provider's message.
+- `create_llm` accepts the `openAICompatible` provider, for services such as
+  Groq.
 - `update_extension_package` requires `projectId`; without it every update
   failed. It also points out that the updated extension gets a new ID.
 - `get_extension` lists the extension's knowledge connectors and their fields,

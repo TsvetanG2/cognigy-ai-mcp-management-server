@@ -21,11 +21,11 @@ const inputSchema = z.object({
     .optional()
     .describe("Description of the LLM's purpose"),
   provider: z
-    .enum(["azureOpenAI", "openAI", "anthropic", "googleVertexAI", "googleGemini", "googleGenAI", "alephAlpha", "awsBedrock", "mistral"])
-    .describe("The LLM provider"),
+    .enum(["azureOpenAI", "openAI", "openAICompatible", "anthropic", "googleVertexAI", "googleGemini", "googleGenAI", "alephAlpha", "awsBedrock", "mistral"])
+    .describe("The LLM provider. Use 'openAICompatible' for any service with an OpenAI-style API, such as Groq"),
   modelType: z
     .string()
-    .describe("The model type (e.g., 'gpt-4o', 'claude-3-opus-20240229', 'gemini-2.0-flash')"),
+    .describe("The model type (e.g., 'gpt-4o', 'claude-3-opus-20240229', 'gemini-2.0-flash'). For openAICompatible use 'custom-model' and put the real model name in providerConfig"),
   connectionId: z
     .string()
     .describe("The connection ID containing the provider credentials"),
@@ -40,7 +40,7 @@ const inputSchema = z.object({
   providerConfig: z
     .record(z.string(), z.unknown())
     .optional()
-    .describe("Provider-specific configuration (e.g., resourceName, deploymentName for Azure)"),
+    .describe("Provider-specific configuration (e.g., resourceName, deploymentName for Azure; customModel and baseCustomUrl, both required, for openAICompatible)"),
   dryRun: z
     .boolean()
     .default(true)
