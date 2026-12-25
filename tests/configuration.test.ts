@@ -13,6 +13,8 @@ import { registerUpdateExtensionPackage } from "../src/tools/update-extension-pa
 import { registerRunKnowledgeConnector } from "../src/tools/run-knowledge-connector.js";
 import { registerGetTask } from "../src/tools/get-task.js";
 import { registerTestLlmConnection } from "../src/tools/test-llm-connection.js";
+import { registerGetExtension } from "../src/tools/get-extension.js";
+import { redactUrlSecrets } from "../src/tools/helpers.js";
 import type { CognigyClient } from "../src/cognigy-client.js";
 import type { Config } from "../src/config.js";
 
@@ -130,5 +132,26 @@ describe("test_llm_connection", () => {
 
   it("should report valid credentials as a success", async () => {
     expect(await run({ isCredentialsValid: true, msg: "ok" })).toMatchObject({ success: true });
+  });
+});
+
+describe("get_extension", () => {
+  const connector = { type: "web", fields: [{ key: "urls", type: "textArray" }] };
+
+  it.each([
+    ["an array", [connector], 1],
+    ["a single object", connector, 1],
+    ["nothing", undefined, 0],
+  ])("should list knowledge connectors when the API returns %s", async (_case, knowledge, count) => {
+    const client = { readExtension: vi.fn().mockResolvedValue({ _id: "e", knowledge }) };
+    const { text } = await call(registerGetExtension, client, { extensionId: "e" });
+
+    expect(JSON.parse(text).knowledgeConnectors ?? []).toHaveLength(count);
+  });
+});
+
+describe("redactUrlSecrets", () => {
+  it("should mask the whole value when it contains an apostrophe", () => {
+    expect(redactUrlSecrets("https://h/x?token=abc'def&url=x")).toBe("https://h/x?token=[REDACTED]&url=x");
   });
 });

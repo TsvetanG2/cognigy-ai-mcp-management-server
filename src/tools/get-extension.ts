@@ -41,7 +41,8 @@ export function registerGetExtension(
       const { extensionId } = inputSchema.parse(args);
 
       const ext = await client.readExtension({ extensionId }) as unknown as Record<string, unknown>;
-      const knowledge = (ext.knowledge as KnowledgeConnectorDefinition[] | undefined) ?? [];
+      // The spec documents a single object, the live API returns an array
+      const knowledge = [ext.knowledge ?? []].flat() as KnowledgeConnectorDefinition[];
 
       return {
         content: [

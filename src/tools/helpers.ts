@@ -19,7 +19,7 @@ export function jsonResult(data: unknown, isError = false) {
  */
 export function redactUrlSecrets(text: string): string {
   return text.replace(
-    /([?&][\w.-]*(?:token|key|secret|password|signature)=)[^&\s"'\\]+/gi,
+    /([?&][\w.-]*(?:token|key|secret|password|signature)=)[^&\s"\\]+/gi,
     "$1[REDACTED]"
   );
 }
