@@ -8,6 +8,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-25
+
 ### Added
 
 - Flow authoring: `create_flow`, `update_flow`, `delete_flow`.
@@ -203,7 +205,8 @@ Fixes found by running the tools against a live Cognigy.AI trial environment.
   required for local development).
 - Test suite (49 tests).
 
-[Unreleased]: https://github.com/TsvetanG2/cognigy-ai-mcp-management-server/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/TsvetanG2/cognigy-ai-mcp-management-server/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/TsvetanG2/cognigy-ai-mcp-management-server/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/TsvetanG2/cognigy-ai-mcp-management-server/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/TsvetanG2/cognigy-ai-mcp-management-server/compare/v0.1.4...v0.2.0
 [0.1.4]: https://github.com/TsvetanG2/cognigy-ai-mcp-management-server/compare/v0.1.3...v0.1.4
