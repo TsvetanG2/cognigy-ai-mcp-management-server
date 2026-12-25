@@ -7,6 +7,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { CognigyClient } from "../cognigy-client.js";
 import type { Config } from "../config.js";
+import { redactUrlSecrets } from "./helpers.js";
 
 const inputSchema = z.object({
   largeLanguageModelId: z
@@ -33,6 +34,11 @@ export function registerTestLlmConnection(
       try {
         const result = await client.testLargeLanguageModel({ largeLanguageModelId });
 
+        // The API answers 200 even when the provider rejects the credentials
+        if (!result.isCredentialsValid) {
+          throw new Error(result.msgErr || result.msg || "The provider rejected the credentials.");
+        }
+
         return {
           content: [
             {
@@ -56,7 +62,7 @@ export function registerTestLlmConnection(
           ],
         };
       } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : String(error);
+        const errorMessage = redactUrlSecrets(error instanceof Error ? error.message : String(error));
 
         return {
           content: [

@@ -12,13 +12,9 @@ const inputSchema = z.object({
   connectionId: z
     .string()
     .describe("The connection ID to update"),
-  name: z
-    .string()
-    .optional()
-    .describe("New name for the connection"),
   fields: z
     .record(z.string(), z.string())
-    .optional()
+    .refine((fields) => Object.keys(fields).length > 0, "Provide at least one field")
     .describe("Connection field values to update as key-value pairs"),
   dryRun: z
     .boolean()
@@ -33,11 +29,11 @@ export function registerUpdateConnection(
 ): void {
   server.tool(
     "update_connection",
-    "Updates an existing Cognigy.AI connection. Use this to change connection name or update credential values. MUTATING: Set dryRun=false to update.",
+    "Updates an existing Cognigy.AI connection. Use this to change credential values. Cognigy does not support renaming connections. MUTATING: Set dryRun=false to update.",
     inputSchema.shape,
     { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     async (args) => {
-      const { connectionId, name, fields, dryRun } = inputSchema.parse(args);
+      const { connectionId, fields, dryRun } = inputSchema.parse(args);
 
       // Verify the connection exists
       const existing = await client.readConnection({ connectionId }) as unknown as Record<string, unknown>;
@@ -57,8 +53,7 @@ export function registerUpdateConnection(
                     type: existing.type,
                   },
                   wouldUpdate: {
-                    name: name || "(unchanged)",
-                    fieldCount: fields ? Object.keys(fields).length : 0,
+                    fields: Object.keys(fields),
                   },
                 },
                 null,
@@ -69,15 +64,11 @@ export function registerUpdateConnection(
         };
       }
 
-      const updates: Record<string, unknown> = {};
-      if (name !== undefined) updates.name = name;
-      if (fields !== undefined) updates.fields = fields;
-
       // The update endpoint returns no body, so report what was sent (field names only, never values)
       await client.updateConnection({
         connectionId,
-        ...updates,
-      } as any);
+        fields,
+      });
 
       return {
         content: [
@@ -87,8 +78,7 @@ export function registerUpdateConnection(
               {
                 updated: true,
                 connectionId,
-                fieldsUpdated: Object.keys(updates),
-                ...(fields ? { connectionFieldsUpdated: Object.keys(fields) } : {}),
+                fieldsUpdated: Object.keys(fields),
                 note: "Connection updated. Secret values are stored securely and not returned.",
               },
               null,

@@ -38,7 +38,7 @@ export function registerUpdateHandoverProvider(
 ): void {
   server.tool(
     "update_handover_provider",
-    "Updates an existing Cognigy.AI handover provider. Use this to rename it or change its properties. MUTATING: Set dryRun=false to update.",
+    "Updates an existing Cognigy.AI handover provider. Use this to rename it or change its properties. Most services require their properties to be set before or together with a rename. MUTATING: Set dryRun=false to update.",
     inputSchema.shape,
     { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     async (args) => {
@@ -47,16 +47,7 @@ export function registerUpdateHandoverProvider(
       // Verify the provider exists
       const existing = await client.readHandoverProvider({ handoverProviderId: providerId }) as unknown as Record<string, unknown>;
 
-      const updates: Record<string, unknown> = {};
-      if (name !== undefined) updates.name = name;
-      if (properties !== undefined) {
-        // The API replaces the whole list, so merge the given keys into the current properties
-        const merged = new Map(((existing.properties as ProviderProperty[] | undefined) ?? []).map((p) => [p.key, p.value]));
-        for (const [key, value] of Object.entries(properties)) merged.set(key, value);
-        updates.properties = [...merged].map(([key, value]) => ({ key, value }));
-      }
-
-      if (Object.keys(updates).length === 0) {
+      if (name === undefined && properties === undefined) {
         return {
           content: [
             {
@@ -68,6 +59,17 @@ export function registerUpdateHandoverProvider(
           ],
           isError: true,
         };
+      }
+
+      const updates: Record<string, unknown> = {};
+      if (name !== undefined) updates.name = name;
+      const currentProperties = (existing.properties as ProviderProperty[] | undefined) ?? [];
+      if (properties !== undefined || currentProperties.length > 0) {
+        // The API replaces the whole list and requires it even for a rename, so
+        // merge the given keys into the current properties
+        const merged = new Map(currentProperties.map((p) => [p.key, p.value]));
+        for (const [key, value] of Object.entries(properties ?? {})) merged.set(key, value);
+        updates.properties = [...merged].map(([key, value]) => ({ key, value }));
       }
 
       if (dryRun) {

@@ -7,6 +7,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { CognigyClient } from "../cognigy-client.js";
 import type { Config } from "../config.js";
+import { redactUrlSecrets } from "./helpers.js";
 
 const POLL_INTERVAL = 2000;
 const MAX_POLL_TIME = 300000; // 5 minutes
@@ -113,7 +114,7 @@ export function registerRunKnowledgeConnector(
                       },
                       taskId,
                       status: "error",
-                      error: task.failReason || "Unknown error",
+                      error: redactUrlSecrets(String(task.failReason || "Unknown error")),
                     },
                     null,
                     2

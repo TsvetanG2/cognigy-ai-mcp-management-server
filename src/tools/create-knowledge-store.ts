@@ -23,18 +23,6 @@ const inputSchema = z.object({
     .string()
     .optional()
     .describe("Primary language as a full locale code (e.g., 'en-US', 'de-DE'). Note: the project needs a configured Generative AI provider (LLM) for knowledge stores."),
-  embeddingModel: z
-    .string()
-    .optional()
-    .describe("The embedding model to use for vectorization"),
-  chunkSize: z
-    .number()
-    .optional()
-    .describe("Size of text chunks in characters"),
-  chunkOverlap: z
-    .number()
-    .optional()
-    .describe("Overlap between chunks in characters"),
   dryRun: z
     .boolean()
     .default(true)
@@ -52,7 +40,7 @@ export function registerCreateKnowledgeStore(
     inputSchema.shape,
     { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     async (args) => {
-      const { projectId, name, description, language, embeddingModel, chunkSize, chunkOverlap, dryRun } = inputSchema.parse(args);
+      const { projectId, name, description, language, dryRun } = inputSchema.parse(args);
 
       if (dryRun) {
         return {
@@ -68,7 +56,6 @@ export function registerCreateKnowledgeStore(
                     name,
                     description,
                     language,
-                    embeddingModel,
                   },
                 },
                 null,
@@ -84,9 +71,7 @@ export function registerCreateKnowledgeStore(
         name,
         description,
         language,
-        chunkSize,
-        chunkOverlap,
-      } as any) as unknown as Record<string, unknown>;
+      });
 
       return {
         content: [

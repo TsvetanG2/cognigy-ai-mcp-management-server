@@ -7,6 +7,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { CognigyClient } from "../cognigy-client.js";
 import type { Config } from "../config.js";
+import { toConnectionReferenceId } from "./helpers.js";
 
 const inputSchema = z.object({
   largeLanguageModelId: z
@@ -90,7 +91,9 @@ export function registerUpdateLlm(
       if (name !== undefined) updates.name = name;
       if (description !== undefined) updates.description = description;
       if (isDefault !== undefined) updates.isDefault = isDefault;
-      if (connectionId !== undefined) updates.connectionId = connectionId;
+      if (connectionId !== undefined) {
+        updates.connectionId = await toConnectionReferenceId(client, connectionId);
+      }
 
       // Add provider-specific settings
       if (providerConfig && existing.provider) {

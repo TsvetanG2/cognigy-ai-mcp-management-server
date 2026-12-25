@@ -14,6 +14,19 @@ const inputSchema = z.object({
     .describe("The extension ID to retrieve"),
 });
 
+// Returned by the API but missing from the client's types
+type KnowledgeConnectorDefinition = {
+  type: string;
+  label?: string;
+  summary?: string;
+  fields?: Array<{
+    key: string;
+    type: string;
+    defaultValue?: unknown;
+    params?: { required?: boolean; options?: Array<{ value: unknown }> };
+  }>;
+};
+
 export function registerGetExtension(
   server: McpServer,
   client: CognigyClient,
@@ -28,6 +41,8 @@ export function registerGetExtension(
       const { extensionId } = inputSchema.parse(args);
 
       const ext = await client.readExtension({ extensionId }) as unknown as Record<string, unknown>;
+      // The spec documents a single object, the live API returns an array
+      const knowledge = [ext.knowledge ?? []].flat() as KnowledgeConnectorDefinition[];
 
       return {
         content: [
@@ -43,6 +58,19 @@ export function registerGetExtension(
                 trustedCode: ext.trustedCode,
                 nodes: ext.nodes,
                 connections: ext.connections,
+                // What create_knowledge_connector needs: the type and its config fields
+                knowledgeConnectors: knowledge.map((connector) => ({
+                  type: connector.type,
+                  label: connector.label,
+                  summary: connector.summary,
+                  fields: (connector.fields ?? []).map(({ key, type, defaultValue, params }) => ({
+                    key,
+                    type,
+                    defaultValue,
+                    required: params?.required,
+                    options: params?.options?.map((option) => option.value),
+                  })),
+                })),
                 createdAt: typeof ext.createdAt === "number"
                   ? new Date(ext.createdAt * 1000).toISOString()
                   : undefined,

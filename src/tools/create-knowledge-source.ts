@@ -7,6 +7,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { CognigyClient } from "../cognigy-client.js";
 import type { Config } from "../config.js";
+import { jsonResult } from "./helpers.js";
 
 const inputSchema = z.object({
   knowledgeStoreId: z
@@ -30,11 +31,11 @@ const inputSchema = z.object({
   text: z
     .string()
     .optional()
-    .describe("Text content to ingest (for type 'manual')"),
-  metadata: z
-    .record(z.string(), z.string())
+    .describe("Text content for type 'manual'. Stored as the source's first chunk; add more with create_knowledge_chunk."),
+  tags: z
+    .array(z.string())
     .optional()
-    .describe("Custom metadata to attach to all chunks from this source"),
+    .describe("Tags to attach to the source, usable as search filters"),
   dryRun: z
     .boolean()
     .default(true)
@@ -48,11 +49,18 @@ export function registerCreateKnowledgeSource(
 ): void {
   server.tool(
     "create_knowledge_source",
-    "Creates a new Cognigy.AI knowledge source for RAG content ingestion. Sources can be URLs, uploaded files, or manual text. Content is automatically chunked and embedded. MUTATING: Set dryRun=false to create.",
+    "Creates a new Cognigy.AI knowledge source for RAG content ingestion. Sources can be a web page (scraped, chunked and embedded in the background) or manual text. MUTATING: Set dryRun=false to create.",
     inputSchema.shape,
     { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     async (args) => {
-      const { knowledgeStoreId, name, description, type, url, text, metadata, dryRun } = inputSchema.parse(args);
+      const { knowledgeStoreId, name, description, type, url, text, tags, dryRun } = inputSchema.parse(args);
+
+      if (type === "url" && !url) {
+        return jsonResult({ error: "url is required when type is 'url'" }, true);
+      }
+      if (type === "url" && text) {
+        return jsonResult({ error: "text is only supported when type is 'manual'" }, true);
+      }
 
       if (dryRun) {
         return {
@@ -69,7 +77,7 @@ export function registerCreateKnowledgeSource(
                     type,
                     hasUrl: !!url,
                     hasText: !!text,
-                    hasMetadata: !!metadata,
+                    tags,
                   },
                 },
                 null,
@@ -80,37 +88,55 @@ export function registerCreateKnowledgeSource(
         };
       }
 
-      const result = await client.createKnowledgeSource({
+      const { knowledgeSource, taskData } = await client.createKnowledgeSource({
         knowledgeStoreId,
         name,
         description,
         type,
-        url,
-        metaData: metadata,
-      } as any) as unknown as Record<string, unknown>;
+        ...(url ? { url } : {}),
+        ...(tags ? { metaData: { tags } } : {}),
+      } as Parameters<typeof client.createKnowledgeSource>[0]);
 
-      return {
-        content: [
-          {
-            type: "text" as const,
-            text: JSON.stringify(
-              {
-                created: true,
-                source: {
-                  _id: result._id,
-                  referenceId: result.referenceId,
-                  name: result.name,
-                  type: result.type,
-                  status: result.status,
-                },
-                note: "Source created. Content will be processed asynchronously.",
-              },
-              null,
-              2
-            ),
-          },
-        ],
+      // URL sources are ingested by a task; the source itself appears once it is done
+      if (!knowledgeSource) {
+        return jsonResult({
+          started: true,
+          taskId: taskData?._id,
+          status: taskData?.status,
+          note: "The page is being ingested. Check get_task, then list_knowledge_sources.",
+        });
+      }
+
+      const source = {
+        _id: knowledgeSource._id,
+        referenceId: knowledgeSource.referenceId,
+        name: knowledgeSource.name,
+        type: knowledgeSource.type,
+        status: knowledgeSource.status,
       };
+
+      if (text) {
+        try {
+          await client.createKnowledgeChunk({
+            knowledgeStoreId,
+            sourceId: knowledgeSource._id,
+            text,
+            order: 1,
+          });
+        } catch (error) {
+          return jsonResult(
+            {
+              created: true,
+              source,
+              textAdded: false,
+              error: `The source was created, but its text could not be added: ${error instanceof Error ? error.message : String(error)}`,
+            },
+            true
+          );
+        }
+      }
+
+      return jsonResult({ created: true, source, ...(text ? { textAdded: true } : {}) });
     }
   );
 }

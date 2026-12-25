@@ -18,6 +18,33 @@ and this project adheres to
 
 ### Fixed
 
+- `create_knowledge_chunk` never worked: it now sends the required `order` and
+  no longer sends fields the API rejects. `metadata` is stored as chunk data;
+  `title` was removed.
+- `create_knowledge_source` stores `text` as a chunk instead of dropping it, and
+  returns the created source, or the ingestion task for URLs. The unsupported
+  `metadata` was replaced by `tags`.
+- `create_llm` and `update_llm` accept the regular connection ID and resolve the
+  reference ID the API requires; before, creating an LLM always failed with it.
+- Credentials in URLs are masked in task errors and logs. A failed knowledge
+  connector run could return the access token of its connection.
+- `test_llm_connection` reported success even when the provider rejected the
+  credentials. It now returns `success: false` with the provider's message.
+- `create_llm` accepts the `openAICompatible` provider, for services such as
+  Groq.
+- `update_extension_package` requires `projectId`; without it every update
+  failed. It also points out that the updated extension gets a new ID.
+- `get_extension` lists the extension's knowledge connectors and their fields,
+  which `create_knowledge_connector` needs.
+- `update_connection` no longer offers `name`: the API rejects renaming
+  connections.
+- `update_handover_provider` can rename a provider without repeating its
+  properties.
+- `upload_extension` and `update_extension_package` wait 50 seconds by default
+  (`timeoutMs`) and return the task ID, instead of blocking for up to 5 minutes
+  and exceeding the timeout of most MCP clients.
+- `create_knowledge_store` no longer accepts `embeddingModel`, `chunkSize` and
+  `chunkOverlap`, which the API does not support.
 - `get_conversation_metrics` works with newer `@cognigy/rest-api-client`
   versions, which removed the methods it used. Results now contain one entry per
   day with a `perChannel` breakdown.

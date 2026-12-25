@@ -9,15 +9,24 @@ import type { CognigyClient } from "../cognigy-client.js";
 import type { Config } from "../config.js";
 
 const POLL_INTERVAL = 2000;
-const MAX_POLL_TIME = 300000; // 5 minutes
 
 const inputSchema = z.object({
+  projectId: z
+    .string()
+    .describe("The project ID the extension belongs to"),
   extensionId: z
     .string()
     .describe("The extension ID to update"),
   url: z
     .string()
     .describe("URL to the new extension package (.tar.gz)"),
+  timeoutMs: z
+    .number()
+    .int()
+    .min(5000)
+    .max(600000)
+    .default(50000)
+    .describe("Maximum time to wait (5-600 seconds, default 50). Processing continues afterwards: use get_task with the returned taskId."),
   dryRun: z
     .boolean()
     .default(true)
@@ -31,11 +40,11 @@ export function registerUpdateExtensionPackage(
 ): void {
   server.tool(
     "update_extension_package",
-    "Updates a Cognigy.AI Extension with a new package version from a URL. Use this to upgrade an extension to a new version. MUTATING: Set dryRun=false to update.",
+    "Updates a Cognigy.AI Extension with a new package version from a URL. Use this to upgrade an extension to a new version. Processing can take several minutes: if it is still running at the timeout, check the returned taskId with get_task. MUTATING: Set dryRun=false to update.",
     inputSchema.shape,
     { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     async (args) => {
-      const { extensionId, url, dryRun } = inputSchema.parse(args);
+      const { projectId, extensionId, url, timeoutMs, dryRun } = inputSchema.parse(args);
 
       // Verify the extension exists
       const existing = await client.readExtension({ extensionId });
@@ -68,16 +77,17 @@ export function registerUpdateExtensionPackage(
 
       // Start the update
       const updateResult = await client.updateExtensionPackage({
+        projectId,
         extension: extensionId,
         url,
-      } as any);
+      });
 
       // If it returns a task, poll for completion
       const taskId = (updateResult as { _id?: string })?._id;
       if (taskId) {
         const startTime = Date.now();
 
-        while (Date.now() - startTime < MAX_POLL_TIME) {
+        while (Date.now() - startTime < timeoutMs) {
           const task = await client.readTask({ taskId }) as unknown as Record<string, unknown>;
 
           if (task.status === "done") {
@@ -91,7 +101,7 @@ export function registerUpdateExtensionPackage(
                       extensionId,
                       taskId,
                       status: "done",
-                      message: "Extension package updated successfully.",
+                      message: "Extension package updated successfully. The extension now has a new ID: use list_extensions to find it.",
                     },
                     null,
                     2
@@ -119,6 +129,7 @@ export function registerUpdateExtensionPackage(
                   ),
                 },
               ],
+              isError: true,
             };
           }
 
@@ -135,7 +146,7 @@ export function registerUpdateExtensionPackage(
                   extensionId,
                   taskId,
                   status: "timeout",
-                  message: "Update started but did not complete within timeout. Use get_task to check status.",
+                  message: "Update started but did not complete within timeout. Use get_task to check status. The updated extension gets a new ID: use list_extensions to find it.",
                 },
                 null,
                 2

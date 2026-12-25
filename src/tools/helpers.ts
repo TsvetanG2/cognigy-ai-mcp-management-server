@@ -13,6 +13,17 @@ export function jsonResult(data: unknown, isError = false) {
   };
 }
 
+/**
+ * Masks credentials in URL query strings. Error messages and logs from
+ * third-party calls can contain the full request URL.
+ */
+export function redactUrlSecrets(text: string): string {
+  return text.replace(
+    /([?&][\w.-]*(?:token|key|secret|password|signature)=)[^&\s"\\]+/gi,
+    "$1[REDACTED]"
+  );
+}
+
 /** Returns only the entries that were actually provided. */
 export function definedOnly<T extends Record<string, unknown>>(values: T): Partial<T> {
   return Object.fromEntries(
@@ -20,8 +31,8 @@ export function definedOnly<T extends Record<string, unknown>>(values: T): Parti
   ) as Partial<T>;
 }
 
-// Endpoints reference other resources by referenceId (UUID), while most tools
-// return the regular _id. These accept either form.
+// Endpoints and LLMs reference other resources by referenceId (UUID), while most
+// tools return the regular _id. These accept either form.
 
 export async function toFlowReferenceId(client: CognigyClient, flowId: string): Promise<string> {
   return OBJECT_ID.test(flowId) ? (await client.readFlow({ flowId })).referenceId : flowId;
@@ -35,6 +46,15 @@ export async function toAgentReferenceId(client: CognigyClient, aiAgentId: strin
 
 export async function toLocaleReferenceId(client: CognigyClient, localeId: string): Promise<string> {
   return OBJECT_ID.test(localeId) ? (await client.readLocale({ localeId })).referenceId : localeId;
+}
+
+export async function toConnectionReferenceId(
+  client: CognigyClient,
+  connectionId: string
+): Promise<string> {
+  return OBJECT_ID.test(connectionId)
+    ? (await client.readConnection({ connectionId })).referenceId
+    : connectionId;
 }
 
 export async function getPrimaryLocaleReferenceId(
