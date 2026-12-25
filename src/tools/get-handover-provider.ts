@@ -39,7 +39,9 @@ export function registerGetHandoverProvider(
                 referenceId: provider.referenceId,
                 name: provider.name,
                 serviceId: provider.serviceId,
-                properties: provider.properties,
+                properties: (provider.properties as Array<{ key: string; value: unknown }> | undefined)?.map(
+                  ({ key, value }) => ({ key, value: /token|key|secret|password|credential/i.test(key) ? "[REDACTED]" : value })
+                ),
                 provisioning: (provider.provisioning as { status?: string } | undefined)?.status,
                 // Handover provider timestamps are in milliseconds, unlike most Cognigy resources
                 createdAt: typeof provider.createdAt === "number"

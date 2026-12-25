@@ -64,8 +64,9 @@ export function registerDeleteSnapshot(
         snapshotInfo = {
           name: snapshot.name,
         };
-      } catch {
-        // Snapshot might not exist or be inaccessible
+      } catch (error) {
+        // A dry run must not pass for something that cannot be read
+        if (dryRun) throw error;
       }
 
       // In dry run mode, validate and return what would happen

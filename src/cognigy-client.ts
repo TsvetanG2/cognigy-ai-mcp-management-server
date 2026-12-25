@@ -6,6 +6,9 @@
 import { RestAPIClient } from "@cognigy/rest-api-client";
 import type { Config } from "./config.js";
 
+/** Below the 60 seconds after which most MCP clients give up on a tool call. */
+const REQUEST_TIMEOUT_MS = 50_000;
+
 export type CognigyClient = ReturnType<typeof createCognigyClient>;
 
 export function createCognigyClient(config: Config) {
@@ -41,7 +44,7 @@ function patchHttpAdapterForGetRequests(client: any, config: Config): void {
   const httpAdapter = client.getHttpAdapter();
   const originalConvertRequest = httpAdapter.convertRequest.bind(httpAdapter);
 
-httpAdapter.convertRequest = async function (
+  httpAdapter.convertRequest = async function (
     request: Parameters<typeof originalConvertRequest>[0],
     clientArg: Parameters<typeof originalConvertRequest>[1]
   ) {
@@ -51,7 +54,15 @@ httpAdapter.convertRequest = async function (
       );
     }
 
+    assertSafePath((request as { url: string }).url);
+
     const axiosConfig = await originalConvertRequest(request, clientArg);
+
+    // The client sets no timeout, so a stalled connection would hang forever.
+    // File uploads (streams and forms) may legitimately take longer.
+    if (!isUpload(axiosConfig.data)) {
+      axiosConfig.timeout ??= REQUEST_TIMEOUT_MS;
+    }
 
     // Remove body/data from GET requests
     if (axiosConfig.method === "GET") {
@@ -60,4 +71,26 @@ httpAdapter.convertRequest = async function (
 
     return axiosConfig;
   };
+
+  const originalHandleError = httpAdapter.handleError.bind(httpAdapter);
+  httpAdapter.handleError = function (error: { code?: string }) {
+    if (error?.code === "ECONNABORTED") {
+      throw new Error(
+        `Cognigy did not respond within ${REQUEST_TIMEOUT_MS / 1000} seconds. A change may still have been applied: check before retrying.`
+      );
+    }
+    return originalHandleError(error);
+  };
+}
+
+/** The client puts IDs into the path unescaped, so "../" could reach another resource. */
+function assertSafePath(url: string): void {
+  const [path = ""] = url.split("?");
+  if (new URL(path, "http://localhost").pathname.split("/").length !== path.split("/").length || /[#\\]/.test(path)) {
+    throw new Error("Invalid ID: it must not contain path characters.");
+  }
+}
+
+function isUpload(data: unknown): boolean {
+  return data instanceof FormData || typeof (data as { pipe?: unknown } | undefined)?.pipe === "function";
 }
