@@ -164,6 +164,23 @@ import { registerListHandoverServices } from "./list-handover-services.js";
 import { registerGetHandoverService } from "./get-handover-service.js";
 // Phase 4: Search
 import { registerSearchResources } from "./search-resources.js";
+// Flow authoring
+import { registerCreateFlow } from "./create-flow.js";
+import { registerUpdateFlow } from "./update-flow.js";
+import { registerDeleteFlow } from "./delete-flow.js";
+// AI Agents
+import { registerListAiAgents } from "./list-ai-agents.js";
+import { registerGetAiAgent } from "./get-ai-agent.js";
+import { registerCreateAiAgent } from "./create-ai-agent.js";
+import { registerUpdateAiAgent } from "./update-ai-agent.js";
+import { registerDeleteAiAgent } from "./delete-ai-agent.js";
+import { registerGetAiAgentJobs } from "./get-ai-agent-jobs.js";
+import { registerListAiAgentTemplates } from "./list-ai-agent-templates.js";
+import { registerHireAiAgent } from "./hire-ai-agent.js";
+// Endpoint authoring
+import { registerCreateEndpoint } from "./create-endpoint.js";
+import { registerUpdateEndpoint } from "./update-endpoint.js";
+import { registerDeleteEndpoint } from "./delete-endpoint.js";
 
 export function registerTools(
   server: McpServer,
@@ -363,4 +380,24 @@ export function registerTools(
 
   // Phase 4: Search
   registerSearchResources(server, client, config);
+
+  // Flow authoring
+  registerCreateFlow(server, client, config);
+  registerUpdateFlow(server, client, config);
+  registerDeleteFlow(server, client, config);
+
+  // AI Agents
+  registerListAiAgents(server, client, config);
+  registerGetAiAgent(server, client, config);
+  registerCreateAiAgent(server, client, config);
+  registerUpdateAiAgent(server, client, config);
+  registerDeleteAiAgent(server, client, config);
+  registerGetAiAgentJobs(server, client, config);
+  registerListAiAgentTemplates(server, client, config);
+  registerHireAiAgent(server, client, config);
+
+  // Endpoint authoring
+  registerCreateEndpoint(server, client, config);
+  registerUpdateEndpoint(server, client, config);
+  registerDeleteEndpoint(server, client, config);
 }

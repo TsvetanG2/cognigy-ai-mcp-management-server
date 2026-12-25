@@ -130,14 +130,15 @@ Add to `.cursor/mcp.json`:
 ## Available Tools
 [All Tools](https://github.com/TsvetanG2/cognigy-ai-mcp-management-server/blob/master/TOOLS.md)
 
-This server provides **132 MCP tools** organized by domain:
+This server provides **152 MCP tools** organized by domain:
 
 | Category | Tools | Description |
 |----------|-------|-------------|
-| **Projects & Flows** | 5 | List projects, flows, flow settings, logs |
+| **Projects & Flows** | 8 | List projects and logs; create, update, delete flows |
+| **AI Agents** | 8 | Create, configure, hire from templates, inspect jobs |
 | **Nodes** | 9 | CRUD operations, search, move, AI output generation |
 | **Intents & NLU** | 10 | Intent management, training, scoring, audit |
-| **Endpoints** | 2 | List and inspect endpoint configurations |
+| **Endpoints** | 5 | Create, update, delete and inspect endpoints |
 | **Sessions** | 2 | Inject/reset conversation context |
 | **Conversations** | 3 | Fetch conversations, transcripts |
 | **Playbooks & Testing** | 6 | Run playbooks, regression tests |
@@ -180,7 +181,7 @@ npm run dev
 
 ```bash
 npm run build    # Compile TypeScript
-npm test         # Run test suite (49 tests)
+npm test         # Run test suite
 npm run lint     # Check code style
 ```
 

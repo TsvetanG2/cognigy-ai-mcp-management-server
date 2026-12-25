@@ -8,6 +8,14 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- Flow authoring: `create_flow`, `update_flow`, `delete_flow`.
+- AI Agents: `list_ai_agents`, `get_ai_agent`, `create_ai_agent`,
+  `update_ai_agent`, `delete_ai_agent`, `get_ai_agent_jobs`,
+  `list_ai_agent_templates`, `hire_ai_agent`.
+- Endpoint authoring: `create_endpoint`, `update_endpoint`, `delete_endpoint`.
+
 ### Fixed
 
 - `get_conversation_metrics` works with newer `@cognigy/rest-api-client`
