@@ -1,6 +1,6 @@
 # Cognigy.AI MCP Tools Reference
 
-Complete reference of all 132 tools available in this MCP server.
+Complete reference of all 152 tools available in this MCP server.
 
 ## Table of Contents
 
@@ -8,6 +8,7 @@ Complete reference of all 132 tools available in this MCP server.
 - [Nodes](#nodes)
 - [Intents & NLU](#intents--nlu)
 - [Example Sentences](#example-sentences)
+- [AI Agents](#ai-agents)
 - [Endpoints](#endpoints)
 - [Sessions](#sessions)
 - [Conversations](#conversations)
@@ -37,6 +38,9 @@ Complete reference of all 132 tools available in this MCP server.
 | `list_flows` | Lists all flows in a project |
 | `get_flow` | Gets detailed metadata for a specific flow |
 | `get_flow_settings` | Gets settings and configuration for a flow |
+| `create_flow` | Creates a new empty flow |
+| `update_flow` | Updates a flow's name or description |
+| `delete_flow` | Deletes a flow; the dry run lists endpoints that use it |
 | `get_latest_log_entries` | Gets latest execution logs for debugging |
 
 ## Nodes
@@ -75,12 +79,28 @@ Complete reference of all 132 tools available in this MCP server.
 | `create_sentence` | Creates a new example sentence for NLU training |
 | `generate_sentences` | AI-generates example sentences for an intent |
 
+## AI Agents
+
+| Tool | Description |
+|------|-------------|
+| `list_ai_agents` | Lists AI Agents in a project |
+| `get_ai_agent` | Gets an AI Agent's configuration |
+| `create_ai_agent` | Creates an AI Agent |
+| `update_ai_agent` | Updates an AI Agent |
+| `delete_ai_agent` | Deletes an AI Agent; the dry run lists where it is used |
+| `get_ai_agent_jobs` | Lists an AI Agent's jobs and tools |
+| `list_ai_agent_templates` | Lists ready-made AI Agent templates |
+| `hire_ai_agent` | Creates an AI Agent from a template [async] |
+
 ## Endpoints
 
 | Tool | Description |
 |------|-------------|
 | `list_endpoints` | Lists all endpoints in a project (Webchat, Voice, etc.) |
 | `get_endpoint` | Gets detailed endpoint configuration |
+| `create_endpoint` | Creates an endpoint for a flow or AI Agent |
+| `update_endpoint` | Updates an endpoint or switches its target |
+| `delete_endpoint` | Deletes an endpoint |
 
 ## Sessions
 
