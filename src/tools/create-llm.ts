@@ -7,6 +7,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { CognigyClient } from "../cognigy-client.js";
 import type { Config } from "../config.js";
+import { toConnectionReferenceId } from "./helpers.js";
 
 const inputSchema = z.object({
   projectId: z
@@ -93,7 +94,7 @@ export function registerCreateLlm(
         description,
         provider,
         modelType,
-        connectionId,
+        connectionId: await toConnectionReferenceId(client, connectionId),
         modelGroup,
         isDefault,
       };

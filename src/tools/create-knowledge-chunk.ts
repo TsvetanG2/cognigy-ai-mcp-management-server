@@ -15,13 +15,15 @@ const inputSchema = z.object({
   sourceId: z
     .string()
     .describe("The source ID to associate the chunk with"),
-  title: z
-    .string()
-    .optional()
-    .describe("Title for the chunk"),
   text: z
     .string()
     .describe("The text content of the chunk"),
+  order: z
+    .number()
+    .int()
+    .min(1)
+    .optional()
+    .describe("Position of the chunk in the source. Defaults to the end."),
   metadata: z
     .record(z.string(), z.string())
     .optional()
@@ -43,7 +45,7 @@ export function registerCreateKnowledgeChunk(
     inputSchema.shape,
     { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     async (args) => {
-      const { knowledgeStoreId, sourceId, title, text, metadata, dryRun } = inputSchema.parse(args);
+      const { knowledgeStoreId, sourceId, text, order, metadata, dryRun } = inputSchema.parse(args);
 
       if (dryRun) {
         return {
@@ -57,7 +59,7 @@ export function registerCreateKnowledgeChunk(
                   wouldCreate: {
                     knowledgeStoreId,
                     sourceId,
-                    title,
+                    order: order ?? "(end of source)",
                     textLength: text.length,
                     hasMetadata: !!metadata,
                   },
@@ -70,13 +72,17 @@ export function registerCreateKnowledgeChunk(
         };
       }
 
+      const position =
+        order ??
+        (await client.readKnowledgeSource({ knowledgeStoreId, sourceId })).chunkCount + 1;
+
       const result = await client.createKnowledgeChunk({
         knowledgeStoreId,
         sourceId,
-        title,
         text,
-        metadata,
-      } as any) as unknown as Record<string, unknown>;
+        order: position,
+        ...(metadata ? { data: metadata } : {}),
+      });
 
       return {
         content: [
@@ -88,7 +94,7 @@ export function registerCreateKnowledgeChunk(
                 chunk: {
                   _id: result._id,
                   referenceId: result.referenceId,
-                  title: result.title,
+                  order: result.order,
                 },
                 note: "Chunk created and will be embedded for RAG search.",
               },

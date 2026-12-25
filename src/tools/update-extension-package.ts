@@ -9,7 +9,6 @@ import type { CognigyClient } from "../cognigy-client.js";
 import type { Config } from "../config.js";
 
 const POLL_INTERVAL = 2000;
-const MAX_POLL_TIME = 300000; // 5 minutes
 
 const inputSchema = z.object({
   extensionId: z
@@ -18,6 +17,13 @@ const inputSchema = z.object({
   url: z
     .string()
     .describe("URL to the new extension package (.tar.gz)"),
+  timeoutMs: z
+    .number()
+    .int()
+    .min(5000)
+    .max(600000)
+    .default(50000)
+    .describe("Maximum time to wait (5-600 seconds, default 50). Processing continues afterwards: use get_task with the returned taskId."),
   dryRun: z
     .boolean()
     .default(true)
@@ -31,11 +37,11 @@ export function registerUpdateExtensionPackage(
 ): void {
   server.tool(
     "update_extension_package",
-    "Updates a Cognigy.AI Extension with a new package version from a URL. Use this to upgrade an extension to a new version. MUTATING: Set dryRun=false to update.",
+    "Updates a Cognigy.AI Extension with a new package version from a URL. Use this to upgrade an extension to a new version. Processing can take several minutes: if it is still running at the timeout, check the returned taskId with get_task. MUTATING: Set dryRun=false to update.",
     inputSchema.shape,
     { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     async (args) => {
-      const { extensionId, url, dryRun } = inputSchema.parse(args);
+      const { extensionId, url, timeoutMs, dryRun } = inputSchema.parse(args);
 
       // Verify the extension exists
       const existing = await client.readExtension({ extensionId });
@@ -77,7 +83,7 @@ export function registerUpdateExtensionPackage(
       if (taskId) {
         const startTime = Date.now();
 
-        while (Date.now() - startTime < MAX_POLL_TIME) {
+        while (Date.now() - startTime < timeoutMs) {
           const task = await client.readTask({ taskId }) as unknown as Record<string, unknown>;
 
           if (task.status === "done") {
@@ -119,6 +125,7 @@ export function registerUpdateExtensionPackage(
                   ),
                 },
               ],
+              isError: true,
             };
           }
 

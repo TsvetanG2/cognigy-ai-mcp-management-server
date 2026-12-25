@@ -9,7 +9,6 @@ import type { CognigyClient } from "../cognigy-client.js";
 import type { Config } from "../config.js";
 
 const POLL_INTERVAL = 2000;
-const MAX_POLL_TIME = 300000; // 5 minutes
 
 const inputSchema = z.object({
   projectId: z
@@ -18,6 +17,13 @@ const inputSchema = z.object({
   url: z
     .string()
     .describe("URL to the extension package (.tar.gz)"),
+  timeoutMs: z
+    .number()
+    .int()
+    .min(5000)
+    .max(600000)
+    .default(50000)
+    .describe("Maximum time to wait (5-600 seconds, default 50). Processing continues afterwards: use get_task with the returned taskId."),
   dryRun: z
     .boolean()
     .default(true)
@@ -31,11 +37,11 @@ export function registerUploadExtension(
 ): void {
   server.tool(
     "upload_extension",
-    "Uploads a new Cognigy.AI Extension from a URL. The extension package must be a .tar.gz file. This is an async operation that polls until complete. MUTATING: Set dryRun=false to upload.",
+    "Uploads a new Cognigy.AI Extension from a URL. The extension package must be a .tar.gz file. Processing can take several minutes: if it is still running at the timeout, check the returned taskId with get_task. MUTATING: Set dryRun=false to upload.",
     inputSchema.shape,
     { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     async (args) => {
-      const { projectId, url, dryRun } = inputSchema.parse(args);
+      const { projectId, url, timeoutMs, dryRun } = inputSchema.parse(args);
 
       if (dryRun) {
         return {
@@ -70,7 +76,7 @@ export function registerUploadExtension(
       if (taskId) {
         const startTime = Date.now();
 
-        while (Date.now() - startTime < MAX_POLL_TIME) {
+        while (Date.now() - startTime < timeoutMs) {
           const task = await client.readTask({ taskId }) as Record<string, unknown>;
 
           if (task.status === "done") {
@@ -110,6 +116,7 @@ export function registerUploadExtension(
                   ),
                 },
               ],
+              isError: true,
             };
           }
 
