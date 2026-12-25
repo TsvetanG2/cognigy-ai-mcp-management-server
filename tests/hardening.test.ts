@@ -50,6 +50,21 @@ describe("unsafe IDs", () => {
     expect(listener).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["inject_context", { sessionId: "s?x=1/y", userId: "u", context: {} }, "/sessions/s%3Fx%3D1%2Fy/context/inject"],
+    ["get_conversation", { sessionId: "s?x=1/y", projectId: "p" }, "/conversations/s%3Fx%3D1%2Fy?"],
+  ])("%s should escape the session ID", async (name, args, path) => {
+    const urls: string[] = [];
+    const client = await clientFor((request, response) => {
+      urls.push(request.url!);
+      response.setHeader("content-type", "application/json");
+      response.end('{"items":[]}');
+    });
+    await tools(client).get(name)!(args).catch(() => {});
+
+    expect(urls[0]).toContain(path);
+  });
+
   it("should still send normal requests", async () => {
     const urls: string[] = [];
     const client = await clientFor((request, response) => {
@@ -88,13 +103,43 @@ describe("dry runs", () => {
   });
 });
 
+describe("waiting for a task", () => {
+  const started = { _id: "t", status: "queued" };
+  const readTask = vi.fn().mockRejectedValue(new Error("unavailable"));
+
+  it.each([
+    ["create_snapshot", { projectId: "p", name: "n" }, "createSnapshot"],
+    ["delete_snapshot", { snapshotId: "s" }, "deleteSnapshot"],
+    ["package_snapshot", { snapshotId: "s" }, "packageSnapshot"],
+    ["promote_snapshot", { snapshotId: "s" }, "packageSnapshot"],
+    ["restore_snapshot", { snapshotId: "s" }, "restoreSnapshot"],
+    ["create_package", { projectId: "p", name: "n", resourceIds: ["r"] }, "createPackage"],
+    ["delete_package", { packageId: "k" }, "deletePackage"],
+    ["merge_package", { packageId: "k", projectId: "p", resourceIds: ["r"], localeMapping: [] }, "mergePackage"],
+    ["run_playbook", { playbookId: "b", flowId: "f", localeId: "l", entrypoint: "p" }, "schedulePlaybook"],
+    ["train_intents", { flowId: "f", localeId: "l" }, "trainIntents"],
+  ])("%s should not report success when the status cannot be read", async (name, args, start) => {
+    const read = vi.fn().mockResolvedValue({ name: "n" });
+    const client = { readSnapshot: read, readPackage: read, readTask, [start]: vi.fn().mockResolvedValue(started) };
+    vi.useFakeTimers();
+    try {
+      const result = tools(client).get(name)!({ ...args, dryRun: false });
+      await vi.advanceTimersByTimeAsync(700_000);
+      expect(JSON.parse((await result).content[0].text)).toMatchObject({ status: "timeout", taskId: "t" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe("get_handover_provider", () => {
   it("should hide values that look like credentials", async () => {
-    const properties = [{ key: "apiKey", value: "stored-secret" }, { key: "messageTitle", value: "Hello" }];
+    const properties = [{ key: "apiKey", value: "stored-secret" }, { key: "authorization", value: "Bearer stored-secret" }, { password: "stored-secret", url: "https://example.com" }, { key: "messageTitle", value: "Hello" }];
     const readHandoverProvider = vi.fn().mockResolvedValue({ properties });
     const { content } = await tools({ readHandoverProvider }).get("get_handover_provider")!({ providerId: "h" });
 
     expect(content[0].text).toContain("Hello");
+    expect(content[0].text).toContain("https://example.com");
     expect(content[0].text).not.toContain("stored-secret");
   });
 });

@@ -12,15 +12,18 @@ and this project adheres to
 
 ### Fixed
 
-- IDs containing path characters are rejected. The client puts IDs into the URL
-  unescaped, so a crafted ID could make a tool act on a different resource.
+- IDs containing path characters are rejected, and session IDs are escaped. The
+  client puts IDs into the URL unescaped, so a crafted ID could make a tool act
+  on a different resource.
 - Requests time out after 50 seconds instead of hanging when Cognigy does not
   respond. File uploads are not limited.
 - Dry runs of the snapshot and package tools fail when the snapshot or package
   cannot be read, instead of reporting "Validation passed".
 - A dry run of `update_handover_provider` no longer repeats property values,
-  which can be credentials, and `get_handover_provider` hides values that look
-  like credentials.
+  which can be credentials, and `get_handover_provider` hides the values of
+  properties whose name suggests a credential.
+- Tools that wait for a task no longer report success when the task status cannot
+  be read. They keep checking until `timeoutMs` and return the task ID.
 
 ## [0.3.0] - 2026-12-25
 

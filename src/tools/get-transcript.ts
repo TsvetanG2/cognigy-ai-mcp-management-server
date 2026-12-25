@@ -37,7 +37,7 @@ export function registerGetTranscript(
       const projectId = parsed.projectId || config.defaultProjectId;
 
       const result = await client.readConversation({
-        sessionId: parsed.sessionId,
+        sessionId: encodeURIComponent(parsed.sessionId),
         projectId,
       });
 

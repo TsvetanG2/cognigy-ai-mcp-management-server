@@ -86,7 +86,7 @@ function patchHttpAdapterForGetRequests(client: any, config: Config): void {
 /** The client puts IDs into the path unescaped, so "../" could reach another resource. */
 function assertSafePath(url: string): void {
   const [path = ""] = url.split("?");
-  if (new URL(path, "http://localhost").pathname.split("/").length !== path.split("/").length || /[#\\]/.test(path)) {
+  if (new URL(path, "http://localhost").pathname.split("/").length !== path.split("/").length || /[#\\]|%2f\.\.|\.\.%2f/i.test(path)) {
     throw new Error("Invalid ID: it must not contain path characters.");
   }
 }

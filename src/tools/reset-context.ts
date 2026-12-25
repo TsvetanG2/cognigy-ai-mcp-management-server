@@ -37,7 +37,7 @@ export function registerResetContext(
       const { sessionId, userId, flowReferenceId, entrypoint } = inputSchema.parse(args);
 
       const result = await client.resetContext({
-        sessionId,
+        sessionId: encodeURIComponent(sessionId),
         userId,
         flowReferenceId,
         entrypoint,

@@ -14,6 +14,20 @@ const inputSchema = z.object({
     .describe("The handover provider ID to retrieve"),
 });
 
+// Deliberately broad: hiding a harmless setting is better than showing a credential
+const SECRET_NAME = /token|key|secret|passw|credential|auth|bearer/i;
+
+/** The API returns { key, value } entries, but documents plain { name: value } ones. */
+function redactProperty(property: Record<string, unknown>): Record<string, unknown> {
+  if (typeof property.key === "string") {
+    const { key, value } = property;
+    return { key, value: SECRET_NAME.test(key as string) ? "[REDACTED]" : value };
+  }
+  return Object.fromEntries(
+    Object.entries(property).map(([name, value]) => [name, SECRET_NAME.test(name) ? "[REDACTED]" : value])
+  );
+}
+
 export function registerGetHandoverProvider(
   server: McpServer,
   client: CognigyClient,
@@ -39,9 +53,7 @@ export function registerGetHandoverProvider(
                 referenceId: provider.referenceId,
                 name: provider.name,
                 serviceId: provider.serviceId,
-                properties: (provider.properties as Array<{ key: string; value: unknown }> | undefined)?.map(
-                  ({ key, value }) => ({ key, value: /token|key|secret|password|credential/i.test(key) ? "[REDACTED]" : value })
-                ),
+                properties: (provider.properties as Array<Record<string, unknown>> | undefined)?.map(redactProperty),
                 provisioning: (provider.provisioning as { status?: string } | undefined)?.status,
                 // Handover provider timestamps are in milliseconds, unlike most Cognigy resources
                 createdAt: typeof provider.createdAt === "number"
