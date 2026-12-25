@@ -18,7 +18,7 @@ async function main() {
 
   const server = new McpServer({
     name: "cognigy-ai-mcp",
-    version: "0.2.1",
+    version: "0.3.0",
   });
 
   registerTools(server, cognigyClient, config);
