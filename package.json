@@ -42,7 +42,7 @@
   ],
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.29.0",
-    "zod": "^4.4.3"
+    "zod": "^4.6.6"
   },
   "peerDependencies": {
     "@cognigy/rest-api-client": ">=2026.0.0"
@@ -61,10 +61,10 @@
     "tsx": "^4.0.0",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.65.0",
-    "vitest": "^4.1.7"
+    "vitest": "^4.1.12"
   },
   "overrides": {
-    "axios": "^1.20.0",
+    "axios": "^1.21.2",
     "form-data": "^4.0.6"
   }
 }
