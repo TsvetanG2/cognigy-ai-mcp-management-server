@@ -8,6 +8,14 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Fixed
+
+- `get_conversation_metrics` works with newer `@cognigy/rest-api-client`
+  versions, which removed the methods it used. Results now contain one entry per
+  day with a `perChannel` breakdown.
+- `update_extension` returns a clear error, including in dry runs, when the
+  installed client no longer supports changing extension settings.
+
 ## [0.2.1] - 2026-10-05
 
 ### Fixed

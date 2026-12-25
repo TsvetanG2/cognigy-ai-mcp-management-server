@@ -34,7 +34,7 @@ export function registerGetConversationMetrics(
 ): void {
   server.tool(
     "get_conversation_metrics",
-    "Gets Cognigy.AI conversation counter metrics for one month. Returns aggregated conversation counts for a project or the entire organization.",
+    "Gets Cognigy.AI conversation counter metrics for one month. Returns daily conversation counts, broken down by channel, for a project or the entire organization.",
     inputSchema.shape,
     { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     async (args) => {
@@ -42,8 +42,8 @@ export function registerGetConversationMetrics(
       const { projectId, year = now.getUTCFullYear(), month = now.getUTCMonth() + 1 } = inputSchema.parse(args);
 
       const result = projectId
-        ? await client.getConversationCounter({ projectId, year, month })
-        : await client.getConversationCounterOrganisation({ year, month });
+        ? await client.getPreAggregatedConversationCounter({ projectId, year, month })
+        : await client.getPreAggregatedConversationCounterOrganisation({ year, month });
 
       return {
         content: [
