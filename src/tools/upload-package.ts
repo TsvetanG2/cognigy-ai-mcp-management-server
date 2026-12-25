@@ -147,8 +147,7 @@ export function registerUploadPackage(
             task = await client.readTask({ taskId });
             lastStatus = task.status;
           } catch {
-            lastStatus = "done";
-            break;
+            // The outcome is unknown: keep polling until the timeout
           }
         }
       }

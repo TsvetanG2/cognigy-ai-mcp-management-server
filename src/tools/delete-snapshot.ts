@@ -64,8 +64,9 @@ export function registerDeleteSnapshot(
         snapshotInfo = {
           name: snapshot.name,
         };
-      } catch {
-        // Snapshot might not exist or be inaccessible
+      } catch (error) {
+        // A dry run must not pass for something that cannot be read
+        if (dryRun) throw error;
       }
 
       // In dry run mode, validate and return what would happen
@@ -121,8 +122,7 @@ export function registerDeleteSnapshot(
             task = await client.readTask({ taskId });
             lastStatus = task.status;
           } catch {
-            lastStatus = "done";
-            break;
+            // The outcome is unknown: keep polling until the timeout
           }
         }
       }

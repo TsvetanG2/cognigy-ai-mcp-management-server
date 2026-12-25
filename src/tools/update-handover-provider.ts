@@ -86,7 +86,8 @@ export function registerUpdateHandoverProvider(
                     name: existing.name,
                     serviceId: existing.serviceId,
                   },
-                  wouldUpdate: updates,
+                  // Property values can be credentials, so only their names are shown
+                  wouldUpdate: { name, properties: properties && Object.keys(properties) },
                 },
                 null,
                 2

@@ -140,9 +140,7 @@ export function registerTrainIntents(
             task = await client.readTask({ taskId });
             lastStatus = task.status;
           } catch {
-            // Task truly not found, consider it done
-            lastStatus = "done";
-            break;
+            // The outcome is unknown: keep polling until the timeout
           }
         }
       }

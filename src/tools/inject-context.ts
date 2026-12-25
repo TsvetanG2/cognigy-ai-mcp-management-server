@@ -34,7 +34,7 @@ export function registerInjectContext(
       const { sessionId, userId, context } = inputSchema.parse(args);
 
       const result = await client.injectContext({
-        sessionId,
+        sessionId: encodeURIComponent(sessionId),
         userId,
         context,
       });

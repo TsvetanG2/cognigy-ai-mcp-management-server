@@ -187,6 +187,8 @@ export function registerTools(
   client: CognigyClient,
   config: Config
 ): void {
+  rejectUnsafeIds(server);
+
   // Phase 0: Core reads
   registerListProjects(server, client, config);
   registerListFlows(server, client, config);
@@ -400,4 +402,27 @@ export function registerTools(
   registerCreateEndpoint(server, client, config);
   registerUpdateEndpoint(server, client, config);
   registerDeleteEndpoint(server, client, config);
+}
+
+// These can be any text the end user's channel provides
+const FREE_TEXT_IDS = new Set(["contactId", "sourceContactId", "sessionId", "userId"]);
+
+/**
+ * Rejects IDs with path characters in every tool. The client puts IDs into the
+ * URL unescaped, so an ID like "a/chart/nodes/b" would address another resource.
+ */
+function rejectUnsafeIds(server: McpServer): void {
+  const register = server.tool.bind(server) as (...args: unknown[]) => unknown;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  (server as any).tool = (...definition: unknown[]) => {
+    const handler = definition.pop() as (args: Record<string, unknown>, extra: unknown) => unknown;
+    return register(...definition, async (args: Record<string, unknown>, extra: unknown) => {
+      for (const [key, value] of Object.entries(args ?? {})) {
+        if (/Id$/.test(key) && !FREE_TEXT_IDS.has(key) && typeof value === "string" && /[/\\?#%\s]|^\.+$/.test(value)) {
+          throw new Error(`Invalid ${key}: it must be a plain ID without path characters.`);
+        }
+      }
+      return handler(args, extra);
+    });
+  };
 }
