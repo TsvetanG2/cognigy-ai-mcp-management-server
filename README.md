@@ -9,7 +9,7 @@
 [![MCP Registry](https://img.shields.io/badge/MCP-Registry-blue)](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.TsvetanG2/cognigy-ai-mcp-management-server)
 [![MCP Badge](https://lobehub.com/badge/mcp/tsvetang2-cognigy-ai-mcp-management-server)](https://lobehub.com/mcp/tsvetang2-cognigy-ai-mcp-management-server)
 
-![cognigy-ai-mcp-management-server](docs/banner.png)
+<img width="1280" height="640" alt="cognigy-management-banner" src="https://github.com/user-attachments/assets/2bdeefc0-a09a-4104-ae7d-187809a6d26b" />
 
 > Model Context Protocol server for managing Cognigy.AI virtual agents through the Management API
 > 
